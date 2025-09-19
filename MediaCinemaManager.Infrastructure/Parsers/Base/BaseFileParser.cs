@@ -1,0 +1,32 @@
+﻿// Infrastructure/Parsers/Base/BaseFileParser.cs
+using MediaCinemaManager.Infrastructure.Interfaces;
+using MediaCinemaManager.Shared.Models.Base;
+
+namespace MediaCinemaManager.Infrastructure.Parsers.Base;
+
+public abstract class BaseFileParser : IFileParser
+{
+    public abstract bool CanParse(string filePath);
+    public abstract Task<MediaItemBase?> ParseAsync(string filePath);
+
+    protected FileInfo GetFileInfo(string filePath)
+    {
+        return new FileInfo(filePath);
+    }
+    protected async Task<byte[]?> GeneratePreviewAsync(string filePath)
+    {
+        try
+        {
+            byte[] buffer = new byte[100];
+            using var stream = File.OpenRead(filePath);
+            int read = await stream.ReadAsync(buffer, 0, buffer.Length);
+            if (read > 0)
+            {
+                return buffer.Take(read).ToArray();
+            }
+        }
+        catch { }
+
+        return null;
+    }
+}

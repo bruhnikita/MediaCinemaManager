@@ -1,0 +1,55 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36511.14 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaCinemaManager", "MediaCinemaManager\MediaCinemaManager.csproj", "{A30565B6-703A-436C-AF1B-7CA8757D2897}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaCinemaManager.Core", "MediaCinemaManager.Core\MediaCinemaManager.Core.csproj", "{39673A6C-635B-44D4-A0E1-42C04AD32CFF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaCinemaManager.Database", "MediaCinemaManager.Database\MediaCinemaManager.Database.csproj", "{99F2EBEC-CBAF-427E-84B8-503265DFDCDF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaCinemaManager.Shared", "MediaCinemaManager.Shared\MediaCinemaManager.Shared.csproj", "{43970B09-9DD4-47DD-BBF4-65EFC81B6033}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaCinemaManager.Infrastructure", "MediaCinemaManager.Infrastructure\MediaCinemaManager.Infrastructure.csproj", "{6B400A28-2FB0-4BF9-BE57-3B0DAAF2F700}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MediaCinemaManager.WPF", "MediaCinemaManager.WPF\MediaCinemaManager.WPF.csproj", "{5097A828-7891-47B7-BED4-C02729C87221}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A30565B6-703A-436C-AF1B-7CA8757D2897}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A30565B6-703A-436C-AF1B-7CA8757D2897}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A30565B6-703A-436C-AF1B-7CA8757D2897}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A30565B6-703A-436C-AF1B-7CA8757D2897}.Release|Any CPU.Build.0 = Release|Any CPU
+		{39673A6C-635B-44D4-A0E1-42C04AD32CFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{39673A6C-635B-44D4-A0E1-42C04AD32CFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{39673A6C-635B-44D4-A0E1-42C04AD32CFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{39673A6C-635B-44D4-A0E1-42C04AD32CFF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{99F2EBEC-CBAF-427E-84B8-503265DFDCDF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{99F2EBEC-CBAF-427E-84B8-503265DFDCDF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{99F2EBEC-CBAF-427E-84B8-503265DFDCDF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{99F2EBEC-CBAF-427E-84B8-503265DFDCDF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{43970B09-9DD4-47DD-BBF4-65EFC81B6033}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{43970B09-9DD4-47DD-BBF4-65EFC81B6033}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{43970B09-9DD4-47DD-BBF4-65EFC81B6033}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{43970B09-9DD4-47DD-BBF4-65EFC81B6033}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6B400A28-2FB0-4BF9-BE57-3B0DAAF2F700}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B400A28-2FB0-4BF9-BE57-3B0DAAF2F700}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B400A28-2FB0-4BF9-BE57-3B0DAAF2F700}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B400A28-2FB0-4BF9-BE57-3B0DAAF2F700}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5097A828-7891-47B7-BED4-C02729C87221}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5097A828-7891-47B7-BED4-C02729C87221}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5097A828-7891-47B7-BED4-C02729C87221}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5097A828-7891-47B7-BED4-C02729C87221}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {3F19BAB9-BB00-4457-AF47-F190D7CC07A2}
+	EndGlobalSection
+EndGlobal
