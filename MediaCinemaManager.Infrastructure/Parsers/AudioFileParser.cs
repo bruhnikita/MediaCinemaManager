@@ -1,7 +1,9 @@
 ﻿// Infrastructure/Parsers/AudioFileParser.cs
 using MediaCinemaManager.Infrastructure.Parsers.Base;
+using MediaCinemaManager.Infrastructure.PreviewGeneration;
 using MediaCinemaManager.Shared.Models;
 using MediaCinemaManager.Shared.Models.Base;
+using System.IO;
 using TagLib;
 
 namespace MediaCinemaManager.Infrastructure.Parsers;
@@ -9,6 +11,10 @@ namespace MediaCinemaManager.Infrastructure.Parsers;
 public class AudioFileParser : BaseFileParser
 {
     private static readonly string[] SupportedExtensions = { ".mp3", ".flac", ".wav", ".ogg", ".m4a", ".wma" };
+
+    public AudioFileParser(PreviewGenerator previewGenerator) : base(previewGenerator)
+    {
+    }
 
     public override bool CanParse(string filePath)
     {
@@ -21,6 +27,7 @@ public class AudioFileParser : BaseFileParser
         try
         {
             var fileInfo = GetFileInfo(filePath);
+
             using var file = TagLib.File.Create(filePath);
 
             var audio = new Audio
@@ -30,9 +37,9 @@ public class AudioFileParser : BaseFileParser
                 SizeBytes = fileInfo.Length,
                 DateModified = fileInfo.LastWriteTime,
                 Duration = file.Properties.Duration,
-                Artist = file.Tag?.FirstPerformer ?? file.Tag?.FirstPerformer ?? "",
+                Artist = file.Tag?.FirstPerformer ?? "",
                 Album = file.Tag?.Album ?? "",
-                Preview = await GeneratePreviewAsync(filePath)
+                Preview = await _previewGenerator.GeneratePreviewAsync(filePath) // ← Используем
             };
 
             return audio;

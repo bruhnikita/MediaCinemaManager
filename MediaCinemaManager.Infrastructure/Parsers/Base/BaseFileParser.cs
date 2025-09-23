@@ -1,11 +1,19 @@
 ﻿// Infrastructure/Parsers/Base/BaseFileParser.cs
 using MediaCinemaManager.Infrastructure.Interfaces;
+using MediaCinemaManager.Infrastructure.PreviewGeneration;
 using MediaCinemaManager.Shared.Models.Base;
 
 namespace MediaCinemaManager.Infrastructure.Parsers.Base;
 
 public abstract class BaseFileParser : IFileParser
 {
+    protected readonly PreviewGenerator _previewGenerator;
+
+    public BaseFileParser(PreviewGenerator previewGenerator)
+    {
+        _previewGenerator = previewGenerator;
+    }
+
     public abstract bool CanParse(string filePath);
     public abstract Task<MediaItemBase?> ParseAsync(string filePath);
 

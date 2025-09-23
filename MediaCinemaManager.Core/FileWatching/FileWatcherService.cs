@@ -1,0 +1,123 @@
+﻿// Infrastructure/FileWatching/FileWatcherService.cs
+using MediaCinemaManager.Infrastructure.Interfaces;
+using MediaCinemaManager.Shared.Interfaces;
+using System.IO;
+
+namespace MediaCinemaManager.Core.FileWatching;
+
+public class FileWatcherService : IFileWatcherService
+{
+    private readonly IMediaService _mediaService;
+    private readonly Dictionary<string, FileSystemWatcher> _watchers = new();
+
+    public FileWatcherService(IMediaService mediaService)
+    {
+        _mediaService = mediaService;
+    }
+
+    public void StartWatching(string directoryPath)
+    {
+        if (!Directory.Exists(directoryPath))
+        {
+            Console.WriteLine($"Папка не существует: {directoryPath}");
+            return;
+        }
+
+        if (_watchers.ContainsKey(directoryPath))
+        {
+            Console.WriteLine($"Уже следим за папкой: {directoryPath}");
+            return;
+        }
+
+        var watcher = new FileSystemWatcher(directoryPath)
+        {
+            IncludeSubdirectories = true,
+            EnableRaisingEvents = true,
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size
+        };
+
+        watcher.Created += async (sender, e) => await HandleFileChange(e.FullPath);
+        watcher.Changed += async (sender, e) => await HandleFileChange(e.FullPath);
+        watcher.Renamed += async (sender, e) =>
+        {
+            await _mediaService.RemoveByPathAsync(e.OldFullPath);
+            await HandleFileChange(e.FullPath);
+        };
+        watcher.Deleted += async (sender, e) => await _mediaService.RemoveByPathAsync(e.FullPath);
+
+        _watchers[directoryPath] = watcher;
+
+        Console.WriteLine($"Начато наблюдение за папкой: {directoryPath}");
+    }
+
+    public void StopWatching(string directoryPath)
+    {
+        if (_watchers.TryGetValue(directoryPath, out var watcher))
+        {
+            watcher.EnableRaisingEvents = false;
+            watcher.Dispose();
+            _watchers.Remove(directoryPath);
+            Console.WriteLine($"Наблюдение за папкой остановлено: {directoryPath}");
+        }
+    }
+
+    public void StopAll()
+    {
+        foreach (var watcher in _watchers.Values)
+        {
+            watcher.EnableRaisingEvents = false;
+            watcher.Dispose();
+        }
+        _watchers.Clear();
+        Console.WriteLine("Все наблюдатели остановлены.");
+    }
+
+    private async Task HandleFileChange(string filePath)
+    {
+        // Игнорируем временные файлы, скрытые файлы, системные
+        if (IsIgnoredFile(filePath)) return;
+
+        try
+        {
+            // Ждём, пока файл не перестанет быть занятым (например, копируется)
+            await WaitForFileReadyAsync(filePath);
+
+            Console.WriteLine($"Обнаружено изменение: {filePath}");
+            await _mediaService.UpsertFromFileAsync(filePath);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка при обработке файла {filePath}: {ex.Message}");
+        }
+    }
+
+    private bool IsIgnoredFile(string filePath)
+    {
+        var fileName = Path.GetFileName(filePath);
+        return fileName.StartsWith("~$") || // временные файлы Office
+               fileName.StartsWith(".") ||   // скрытые файлы
+               Path.GetExtension(filePath).Equals(".tmp", StringComparison.OrdinalIgnoreCase) ||
+               Path.GetExtension(filePath).Equals(".part", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task WaitForFileReadyAsync(string filePath)
+    {
+        const int maxRetries = 10;
+        const int delayMs = 500;
+
+        for (int i = 0; i < maxRetries; i++)
+        {
+            try
+            {
+                using var stream = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.None);
+                return; // Файл готов
+            }
+            catch (IOException)
+            {
+                await Task.Delay(delayMs);
+            }
+        }
+
+        throw new IOException($"Файл {filePath} не стал доступен для чтения после {maxRetries} попыток.");
+    }
+}

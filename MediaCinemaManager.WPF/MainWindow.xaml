@@ -1,12 +1,114 @@
-﻿<Window x:Class="MediaCinemaManager.WPF.MainWindow"
+﻿<!-- WPF/MainWindow.xaml -->
+<Window x:Class="MediaCinemaManager.WPF.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:MediaCinemaManager.WPF"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        xmlns:local="clr-namespace:MediaCinemaManager.WPF.Selectors"
+        Title="Media Cinema Manager" Height="700" Width="1000">
 
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Панель управления -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBox x:Name="SearchBox" Width="300" Margin="0,0,10,0" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" />
+            <Button Content="🔍 Поиск" Command="{Binding SearchCommand}" Margin="0,0,10,0" Padding="10,5"/>
+            <Button Content="📄 Список" Command="{Binding SwitchToListCommand}" Margin="0,0,5,0" Padding="10,5"/>
+            <Button Content="🖼️ Плитки" Command="{Binding SwitchToGridCommand}" Padding="10,5"/>
+        </StackPanel>
+
+        <!-- Список медиа -->
+        <ContentControl Grid.Row="1">
+            <ContentControl.ContentTemplateSelector>
+                <local:ViewModeTemplateSelector>
+                    <local:ViewModeTemplateSelector.ListTemplate>
+                        <DataTemplate>
+                            <ListView ItemsSource="{Binding MediaItems}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="10">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Image Source="{Binding Preview}" Width="60" Height="60" Stretch="Uniform" Margin="0,0,10,0"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                                    <TextBlock Text="{Binding SpecificInfo}" Foreground="Gray" />
+                                                    <TextBlock Text="{Binding FilePath}" FontStyle="Italic" Foreground="DarkGray" />
+                                                    <ItemsControl ItemsSource="{Binding Tags}" Margin="0,5,0,0">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Background="#E0F7FA" CornerRadius="3" Padding="5,2" Margin="0,0,5,0">
+                                                                    <TextBlock Text="{Binding}" FontSize="10" />
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="10,0,0,0">
+                                                    <Button Content="📂" ToolTip="Открыть в проводнике" Command="{Binding OpenInExplorerCommand}" Padding="5"/>
+                                                    <Button Content="▶️" ToolTip="Запустить" Command="{Binding LaunchCommand}" Padding="5" Margin="5,0,0,0"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </DataTemplate>
+                    </local:ViewModeTemplateSelector.ListTemplate>
+                    <local:ViewModeTemplateSelector.GridTemplate>
+                        <DataTemplate>
+                            <ListBox ItemsSource="{Binding MediaItems}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="#DDD" BorderThickness="1" CornerRadius="5" Padding="10" Margin="5" Width="200" Background="White">
+                                            <Border.Effect>
+                                                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.3"/>
+                                            </Border.Effect>
+                                            <StackPanel>
+                                                <Image Source="{Binding Preview}" Height="120" Stretch="Uniform" Margin="0,0,0,10"/>
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontWeight="Bold" Height="40"/>
+                                                <TextBlock Text="{Binding SpecificInfo}" Foreground="Gray" FontSize="11" />
+                                                <ItemsControl ItemsSource="{Binding Tags}" Margin="0,5,0,0" Height="40">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Background="#E0F7FA" CornerRadius="3" Padding="3,1" Margin="0,0,3,0">
+                                                                <TextBlock Text="{Binding}" FontSize="9" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                                                    <Button Content="📂" ToolTip="Открыть в проводнике" Command="{Binding OpenInExplorerCommand}" Padding="5" Width="30"/>
+                                                    <Button Content="▶️" ToolTip="Запустить" Command="{Binding LaunchCommand}" Padding="5" Width="30" Margin="5,0,0,0"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DataTemplate>
+                    </local:ViewModeTemplateSelector.GridTemplate>
+                </local:ViewModeTemplateSelector>
+            </ContentControl.ContentTemplateSelector>
+        </ContentControl>
     </Grid>
 </Window>

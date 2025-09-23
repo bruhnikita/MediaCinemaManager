@@ -1,14 +1,21 @@
 ﻿// Infrastructure/Parsers/VideoFileParser.cs
 using MediaCinemaManager.Infrastructure.Parsers.Base;
+using MediaCinemaManager.Infrastructure.PreviewGeneration;
 using MediaCinemaManager.Shared.Models;
 using MediaCinemaManager.Shared.Models.Base;
-using MediaInfo.Wrapper;
+using MediaInfo;
+using System.IO;
 
 namespace MediaCinemaManager.Infrastructure.Parsers;
 
 public class VideoFileParser : BaseFileParser
 {
     private static readonly string[] SupportedExtensions = { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv" };
+
+    // ✅ Добавь конструктор, принимающий PreviewGenerator
+    public VideoFileParser(PreviewGenerator previewGenerator) : base(previewGenerator)
+    {
+    }
 
     public override bool CanParse(string filePath)
     {
@@ -21,27 +28,31 @@ public class VideoFileParser : BaseFileParser
         try
         {
             var fileInfo = GetFileInfo(filePath);
-            var mediaInfo = new MediaInfo.MediaInfo();
 
+            var mediaInfo = new MediaInfo.MediaInfo();
             mediaInfo.Open(filePath);
 
-            var durationMs = long.TryParse(mediaInfo.Get(StreamKind.General, 0, "Duration"), out var dur) ? dur : 0;
-            var resolution = $"{mediaInfo.Get(StreamKind.Video, 0, "Width")}x{mediaInfo.Get(StreamKind.Video, 0, "Height")}";
-            var fileSize = fileInfo.Length;
-            var lastModified = fileInfo.LastWriteTime;
+            var durationStr = mediaInfo.Get(StreamKind.General, 0, "Duration");
+            var width = mediaInfo.Get(StreamKind.Video, 0, "Width");
+            var height = mediaInfo.Get(StreamKind.Video, 0, "Height");
 
-            mediaInfo.Close();
+            long durationMs = long.TryParse(durationStr, out var dur) ? dur : 0;
+            var resolution = string.IsNullOrEmpty(width) || string.IsNullOrEmpty(height)
+                ? null
+                : $"{width}x{height}";
 
             var video = new Video
             {
                 Name = fileInfo.Name,
                 FilePath = filePath,
-                SizeBytes = fileSize,
-                DateModified = lastModified,
+                SizeBytes = fileInfo.Length,
+                DateModified = fileInfo.LastWriteTime,
                 Duration = TimeSpan.FromMilliseconds(durationMs),
-                Resolution = resolution == "x" ? null : resolution,
-                Preview = await GeneratePreviewAsync(filePath) 
+                Resolution = resolution,
+                Preview = await _previewGenerator.GeneratePreviewAsync(filePath) // ← Используем
             };
+
+            mediaInfo.Close();
 
             return video;
         }

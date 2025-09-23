@@ -1,5 +1,6 @@
 ﻿// Infrastructure/Parsers/ApplicationFileParser.cs
 using MediaCinemaManager.Infrastructure.Parsers.Base;
+using MediaCinemaManager.Infrastructure.PreviewGeneration;
 using MediaCinemaManager.Shared.Models;
 using MediaCinemaManager.Shared.Models.Base;
 using System.Diagnostics;
@@ -9,6 +10,10 @@ namespace MediaCinemaManager.Infrastructure.Parsers;
 public class ApplicationFileParser : BaseFileParser
 {
     private static readonly string[] SupportedExtensions = { ".exe", ".msi", ".bat", ".cmd" };
+
+    public ApplicationFileParser(PreviewGenerator previewGenerator) : base(previewGenerator)
+    {
+    }
 
     public override bool CanParse(string filePath)
     {
@@ -32,7 +37,7 @@ public class ApplicationFileParser : BaseFileParser
                 DateModified = fileInfo.LastWriteTime,
                 Version = versionInfo.FileVersion ?? versionInfo.ProductVersion,
                 Publisher = versionInfo.CompanyName,
-                Preview = await GeneratePreviewAsync(filePath)
+                Preview = await _previewGenerator.GeneratePreviewAsync(filePath)
             };
 
             return app;
