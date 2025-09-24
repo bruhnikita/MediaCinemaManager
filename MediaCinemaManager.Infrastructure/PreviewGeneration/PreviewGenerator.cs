@@ -1,9 +1,10 @@
 ﻿// Infrastructure/PreviewGeneration/PreviewGenerator.cs
 using MediaCinemaManager.Shared.Models;
 using SkiaSharp;
-using System.Drawing;
-using System.Drawing.Imaging;
+using System.Drawing;           
+using System.Drawing.Imaging;   
 using System.IO;
+using System.Linq;              
 using System.Threading.Tasks;
 using TagLib;
 
@@ -14,38 +15,21 @@ public class PreviewGenerator
     private const int PreviewWidth = 200;
     private const int PreviewHeight = 150;
 
-    // ✅ Асинхронный метод
     public async Task<byte[]?> GeneratePreviewAsync(string filePath)
     {
         return await Task.Run(() => GeneratePreview(filePath));
     }
 
-    // Синхронный метод — выполняет всю работу
     private byte[]? GeneratePreview(string filePath)
     {
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
 
         return ext switch
         {
-            ".jpg" => GenerateImagePreview(filePath),
-            ".jpeg" => GenerateImagePreview(filePath),
-            ".png" => GenerateImagePreview(filePath),
-            ".bmp" => GenerateImagePreview(filePath),
-            ".webp" => GenerateImagePreview(filePath),
-
-            ".mp4" => GenerateVideoPreview(filePath),
-            ".mkv" => GenerateVideoPreview(filePath),
-            ".avi" => GenerateVideoPreview(filePath),
-            ".mov" => GenerateVideoPreview(filePath),
-            ".wmv" => GenerateVideoPreview(filePath),
-
-            ".exe" => GenerateAppIcon(filePath),
-            ".msi" => GenerateAppIcon(filePath),
-
-            ".mp3" => GenerateAudioCover(filePath),
-            ".flac" => GenerateAudioCover(filePath),
-            ".wav" => GenerateAudioCover(filePath),
-
+            ".jpg" or ".jpeg" or ".png" or ".bmp" or ".webp" => GenerateImagePreview(filePath),
+            ".mp4" or ".mkv" or ".avi" or ".mov" or ".wmv" => GenerateVideoPreview(filePath),
+            ".exe" or ".msi" => GenerateAppIcon(filePath),
+            ".mp3" or ".flac" or ".wav" => GenerateAudioCover(filePath),
             _ => null
         };
     }
@@ -62,8 +46,7 @@ public class PreviewGenerator
 
             using var stream = new MemoryStream();
             using var encoded = SKImage.FromBitmap(resized).Encode(SKEncodedImageFormat.Png, 90);
-            encoded.SaveTo(stream); 
-
+            encoded.SaveTo(stream);
             return stream.ToArray();
         }
         catch
@@ -77,20 +60,26 @@ public class PreviewGenerator
         try
         {
             var tempPath = Path.GetTempFileName() + ".png";
+            var args = $"-i \"{filePath}\" -ss 00:00:01 -vframes 1 \"{tempPath}\"";
 
-            Xabe.FFmpeg.FFmpeg.ExecutablesPath = AppDomain.CurrentDomain.BaseDirectory;
+            using var process = new System.Diagnostics.Process
+            {
+                StartInfo = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "ffmpeg.exe",
+                    Arguments = args,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
+            };
 
-            var conversion = Xabe.FFmpeg.FFmpeg.Conversions.New()
-                .AddParameter($"-ss 00:00:01 -vframes 1") 
-                .SetInput(filePath)
-                .SetOutput(tempPath);
+            process.Start();
+            process.WaitForExit();
 
-            conversion.Start().Wait();
+            if (!System.IO.File.Exists(tempPath)) return null;
 
-            if (!File.Exists(tempPath)) return null;
-
-            var result = File.ReadAllBytes(tempPath);
-            File.Delete(tempPath);
+            var result = System.IO.File.ReadAllBytes(tempPath);
+            System.IO.File.Delete(tempPath);
             return result;
         }
         catch (Exception ex)
@@ -122,15 +111,10 @@ public class PreviewGenerator
     {
         try
         {
-            var file = TagLib.File.Create(filePath);
-            var picture = file.Tag.FirstPicture;
+            using var file = TagLib.File.Create(filePath);
+            var picture = file.Tag?.Pictures?.FirstOrDefault(); // ← ИСПРАВЛЕНО
 
-            if (picture != null)
-            {
-                return picture.Data.Data;
-            }
-
-            return null;
+            return picture?.Data.Data;
         }
         catch
         {

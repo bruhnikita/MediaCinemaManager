@@ -7,27 +7,29 @@ namespace MediaCinemaManager.Core.FileWatching;
 
 public class FileWatcherService : IFileWatcherService
 {
+    private readonly List<string> _watchedDirectories = new();
+
     private readonly IMediaService _mediaService;
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new();
+
 
     public FileWatcherService(IMediaService mediaService)
     {
         _mediaService = mediaService;
     }
 
+    public void StartWatchingAll(IEnumerable<string> directories)
+    {
+        foreach (var dir in directories)
+        {
+            StartWatching(dir);
+        }
+    }
+
     public void StartWatching(string directoryPath)
     {
-        if (!Directory.Exists(directoryPath))
-        {
-            Console.WriteLine($"Папка не существует: {directoryPath}");
+        if (!Directory.Exists(directoryPath) || _watchers.ContainsKey(directoryPath))
             return;
-        }
-
-        if (_watchers.ContainsKey(directoryPath))
-        {
-            Console.WriteLine($"Уже следим за папкой: {directoryPath}");
-            return;
-        }
 
         var watcher = new FileSystemWatcher(directoryPath)
         {
@@ -36,19 +38,20 @@ public class FileWatcherService : IFileWatcherService
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size
         };
 
-        watcher.Created += async (sender, e) => await HandleFileChange(e.FullPath);
-        watcher.Changed += async (sender, e) => await HandleFileChange(e.FullPath);
-        watcher.Renamed += async (sender, e) =>
+        watcher.Created += async (s, e) => await HandleFileChange(e.FullPath);
+        watcher.Changed += async (s, e) => await HandleFileChange(e.FullPath);
+        watcher.Renamed += async (s, e) =>
         {
             await _mediaService.RemoveByPathAsync(e.OldFullPath);
             await HandleFileChange(e.FullPath);
         };
-        watcher.Deleted += async (sender, e) => await _mediaService.RemoveByPathAsync(e.FullPath);
+        watcher.Deleted += async (s, e) => await _mediaService.RemoveByPathAsync(e.FullPath);
 
         _watchers[directoryPath] = watcher;
-
-        Console.WriteLine($"Начато наблюдение за папкой: {directoryPath}");
+        _watchedDirectories.Add(directoryPath);
     }
+
+    public IReadOnlyList<string> GetWatchedDirectories() => _watchedDirectories;
 
     public void StopWatching(string directoryPath)
     {

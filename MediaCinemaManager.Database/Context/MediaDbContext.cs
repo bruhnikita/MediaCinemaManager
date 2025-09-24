@@ -8,22 +8,20 @@ namespace MediaCinemaManager.Database.Context;
 
 public class MediaDbContext : DbContext
 {
+    public MediaDbContext(DbContextOptions<MediaDbContext> options) : base(options)
+    {
+    }
+
     public DbSet<VideoEntity> Videos { get; set; }
     public DbSet<AudioEntity> Audios { get; set; }
     public DbSet<PhotoEntity> Photos { get; set; }
     public DbSet<ApplicationEntity> Applications { get; set; }
     public DbSet<TagEntity> Tags { get; set; }
 
-    // Связи многие-ко-многим
     public DbSet<VideoTagEntity> VideoTags { get; set; }
     public DbSet<AudioTagEntity> AudioTags { get; set; }
     public DbSet<PhotoTagEntity> PhotoTags { get; set; }
     public DbSet<ApplicationTagEntity> ApplicationTags { get; set; }
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
-        optionsBuilder.UseSqlite("Data Source=media.db");
-    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

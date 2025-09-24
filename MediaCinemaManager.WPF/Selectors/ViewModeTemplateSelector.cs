@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 
 namespace MediaCinemaManager.WPF.Selectors;
+
 public class ViewModeTemplateSelector : DataTemplateSelector
 {
     public DataTemplate? ListTemplate { get; set; }
