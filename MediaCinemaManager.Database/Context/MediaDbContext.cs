@@ -1,15 +1,22 @@
 ﻿// Database/Context/MediaDbContext.cs
 using MediaCinemaManager.Database.Entities;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
-using System.Reflection.Emit;
+using Microsoft.EntityFrameworkCore.Design;
 
 namespace MediaCinemaManager.Database.Context;
 
 public class MediaDbContext : DbContext
 {
+    private readonly string _dbPath;
+    public MediaDbContext(string dbPath)
+    {
+        _dbPath = dbPath;
+    }
+
+    // For design-time factory support
     public MediaDbContext(DbContextOptions<MediaDbContext> options) : base(options)
     {
+        _dbPath = "";
     }
 
     public DbSet<VideoEntity> Videos { get; set; }
@@ -23,8 +30,34 @@ public class MediaDbContext : DbContext
     public DbSet<PhotoTagEntity> PhotoTags { get; set; }
     public DbSet<ApplicationTagEntity> ApplicationTags { get; set; }
 
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        if (!optionsBuilder.IsConfigured && !string.IsNullOrWhiteSpace(_dbPath))
+        {
+            optionsBuilder.UseSqlite($"Data Source={_dbPath}");
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Indexes and constraints
+        modelBuilder.Entity<TagEntity>()
+            .HasIndex(t => t.Name)
+            .IsUnique();
+
+        modelBuilder.Entity<VideoEntity>()
+            .HasIndex(v => v.FilePath)
+            .IsUnique();
+        modelBuilder.Entity<AudioEntity>()
+            .HasIndex(a => a.FilePath)
+            .IsUnique();
+        modelBuilder.Entity<PhotoEntity>()
+            .HasIndex(p => p.FilePath)
+            .IsUnique();
+        modelBuilder.Entity<ApplicationEntity>()
+            .HasIndex(a => a.FilePath)
+            .IsUnique();
+
         modelBuilder.Entity<VideoTagEntity>()
             .HasKey(vt => new { vt.VideoId, vt.TagId });
 
@@ -76,5 +109,17 @@ public class MediaDbContext : DbContext
             .HasOne(at => at.Tag)
             .WithMany()
             .HasForeignKey(at => at.TagId);
+    }
+}
+
+public class MediaDbContextFactory : IDesignTimeDbContextFactory<MediaDbContext>
+{
+    public MediaDbContext CreateDbContext(string[] args)
+    {
+        var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        var dbPath = Path.Combine(baseDir, "media.db");
+        var optionsBuilder = new DbContextOptionsBuilder<MediaDbContext>();
+        optionsBuilder.UseSqlite($"Data Source={dbPath}");
+        return new MediaDbContext(optionsBuilder.Options);
     }
 }

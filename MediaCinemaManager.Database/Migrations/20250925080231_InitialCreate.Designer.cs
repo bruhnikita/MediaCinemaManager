@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace MediaCinemaManager.Database.Migrations
 {
     [DbContext(typeof(MediaDbContext))]
-    [Migration("20250924154552_InitialCreate")]
+    [Migration("20250925080231_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />

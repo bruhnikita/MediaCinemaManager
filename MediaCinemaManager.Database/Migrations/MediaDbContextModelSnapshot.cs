@@ -51,6 +51,9 @@ namespace MediaCinemaManager.Database.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FilePath")
+                        .IsUnique();
+
                     b.ToTable("Applications");
                 });
 
@@ -105,6 +108,9 @@ namespace MediaCinemaManager.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FilePath")
+                        .IsUnique();
 
                     b.ToTable("Audios");
                 });
@@ -161,6 +167,9 @@ namespace MediaCinemaManager.Database.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FilePath")
+                        .IsUnique();
+
                     b.ToTable("Photos");
                 });
 
@@ -190,6 +199,9 @@ namespace MediaCinemaManager.Database.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Tags");
                 });
@@ -227,6 +239,9 @@ namespace MediaCinemaManager.Database.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FilePath")
+                        .IsUnique();
 
                     b.ToTable("Videos");
                 });

@@ -14,6 +14,8 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows.Media.Imaging;
+using MediaCinemaManager.Shared.Models;
+using MediaCinemaManager.Shared.Enums;
 
 namespace MediaCinemaManager.WPF.ViewModels;
 
@@ -28,6 +30,15 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private ViewMode _currentViewMode;
 
     public ObservableCollection<MediaItemViewModel> MediaItems { get; } = new();
+    public ObservableCollection<string> AvailableTags { get; } = new();
+
+    [ObservableProperty] private bool _filterVideos = true;
+    [ObservableProperty] private bool _filterAudios = true;
+    [ObservableProperty] private bool _filterPhotos = true;
+    [ObservableProperty] private bool _filterApps = true;
+    [ObservableProperty] private string _filterTagsText = string.Empty;
+    [ObservableProperty] private SortField _sortBy = SortField.DateModified;
+    [ObservableProperty] private bool _sortDesc = true;
 
     public MainViewModel(
         IMediaService mediaService,
@@ -45,6 +56,7 @@ public partial class MainViewModel : ObservableObject
 
         LoadDataAsync();
         _fileWatcherService.StartWatchingAll(settings.WatchedDirectories);
+        _ = IndexExistingFilesAsync(settings.WatchedDirectories);
     }
 
     private async Task LoadDataAsync()
@@ -53,13 +65,33 @@ public partial class MainViewModel : ObservableObject
         await UpdateMediaItemsAsync(items);
     }
 
+    private async Task IndexExistingFilesAsync(IEnumerable<string> directories)
+    {
+        foreach (var dir in directories)
+        {
+            if (!Directory.Exists(dir)) continue;
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                {
+                    try
+                    {
+                        await _mediaService.UpsertFromFileAsync(file);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        await LoadDataAsync();
+    }
+
     [RelayCommand]
     private async Task Search()
     {
-        var items = string.IsNullOrWhiteSpace(SearchQuery)
-            ? await _mediaService.GetAllAsync()
-            : await _mediaService.SearchAsync(SearchQuery);
-
+        var filters = BuildFilters();
+        var items = await _mediaService.SearchAsync(filters);
         await UpdateMediaItemsAsync(items);
     }
 
@@ -85,15 +117,20 @@ public partial class MainViewModel : ObservableObject
             {
                 case Shared.Models.Video video:
                     vm.SpecificInfo = $"{video.Duration?.ToString(@"hh\:mm\:ss") ?? "—"} | {video.Resolution ?? "—"}";
+                    vm.IsLaunchAvailable = true;
                     break;
                 case Shared.Models.Audio audio:
                     vm.SpecificInfo = $"{audio.Duration?.ToString(@"mm\:ss") ?? "—"} | {audio.Artist ?? "—"}";
+                    vm.IsLaunchAvailable = true;
                     break;
                 case Shared.Models.Photo photo:
                     vm.SpecificInfo = $"{photo.Width}x{photo.Height}";
+                    vm.IsLaunchAvailable = false;
+                    vm.IsPhoto = true;
                     break;
                 case Shared.Models.ApplicationItem app:
                     vm.SpecificInfo = app.Version ?? "—";
+                    vm.IsLaunchAvailable = true;
                     break;
             }
 
@@ -120,6 +157,27 @@ public partial class MainViewModel : ObservableObject
         {
             return null;
         }
+    }
+
+    private SearchFilters BuildFilters()
+    {
+        var tags = _filterTagsText
+            .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(t => t.Trim())
+            .Where(t => !string.IsNullOrEmpty(t))
+            .ToList();
+
+        return new SearchFilters
+        {
+            Query = string.IsNullOrWhiteSpace(SearchQuery) ? null : SearchQuery,
+            IncludeVideos = FilterVideos,
+            IncludeAudios = FilterAudios,
+            IncludePhotos = FilterPhotos,
+            IncludeApplications = FilterApps,
+            Tags = tags,
+            SortBy = SortBy,
+            SortDesc = SortDesc
+        };
     }
 
     [RelayCommand]

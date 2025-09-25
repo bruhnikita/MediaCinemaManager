@@ -18,5 +18,6 @@ public class VideoEntity
     public MediaType Type => MediaType.Video; 
 
     public List<VideoTagEntity> VideoTags { get; set; } = new();
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public List<string> Tags => VideoTags.Select(vt => vt.Tag.Name).ToList();
 }

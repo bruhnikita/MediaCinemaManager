@@ -20,5 +20,6 @@ public class AudioEntity
     public MediaType Type => MediaType.Audio;
 
     public List<AudioTagEntity> AudioTags { get; set; } = new();
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public List<string> Tags => AudioTags.Select(at => at.Tag.Name).ToList();
 }

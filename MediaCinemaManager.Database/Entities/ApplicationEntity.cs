@@ -18,5 +18,6 @@ public class ApplicationEntity
     public MediaType Type => MediaType.Application;
 
     public List<ApplicationTagEntity> ApplicationTags { get; set; } = new();
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public List<string> Tags => ApplicationTags.Select(at => at.Tag.Name).ToList();
 }

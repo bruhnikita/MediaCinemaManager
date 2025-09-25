@@ -11,6 +11,8 @@ public class FileWatcherService : IFileWatcherService
 
     private readonly IMediaService _mediaService;
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new();
+    private readonly Dictionary<string, DateTime> _lastEventAt = new();
+    private readonly TimeSpan _debounceWindow = TimeSpan.FromMilliseconds(500);
 
 
     public FileWatcherService(IMediaService mediaService)
@@ -79,6 +81,14 @@ public class FileWatcherService : IFileWatcherService
     {
         // Игнорируем временные файлы, скрытые файлы, системные
         if (IsIgnoredFile(filePath)) return;
+
+        // Debounce: игнорируем события слишком часто по одному и тому же пути
+        var now = DateTime.UtcNow;
+        if (_lastEventAt.TryGetValue(filePath, out var last) && (now - last) < _debounceWindow)
+        {
+            return;
+        }
+        _lastEventAt[filePath] = now;
 
         try
         {

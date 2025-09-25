@@ -22,6 +22,8 @@ public partial class MediaItemViewModel : ObservableObject
     [ObservableProperty] private BitmapImage? _preview;
     [ObservableProperty] private string _typeDisplay = string.Empty;
     [ObservableProperty] private string _specificInfo = string.Empty;
+    [ObservableProperty] private bool _isLaunchAvailable;
+    [ObservableProperty] private bool _isPhoto;
 
     [ObservableProperty] private string _editableDescription = string.Empty;
     [ObservableProperty] private string _editableTagsText = string.Empty;
@@ -66,7 +68,8 @@ public partial class MediaItemViewModel : ObservableObject
         IsEditing = false;
     }
 
-    public void OpenInExplorer()
+    [RelayCommand]
+    private void OpenInExplorer()
     {
         try
         {
@@ -78,7 +81,8 @@ public partial class MediaItemViewModel : ObservableObject
         }
     }
 
-    public void Launch()
+    [RelayCommand]
+    private void Launch()
     {
         try
         {

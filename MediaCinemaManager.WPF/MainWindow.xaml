@@ -25,6 +25,22 @@
                      Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                      Padding="5" />
             <Button Content="🔍 Поиск" Command="{Binding SearchCommand}" Padding="10,5" Margin="0,0,10,0"/>
+
+            <!-- Filters -->
+            <CheckBox Content="Видео" IsChecked="{Binding FilterVideos}" Margin="0,0,5,0"/>
+            <CheckBox Content="Аудио" IsChecked="{Binding FilterAudios}" Margin="0,0,5,0"/>
+            <CheckBox Content="Фото" IsChecked="{Binding FilterPhotos}" Margin="0,0,5,0"/>
+            <CheckBox Content="Приложения" IsChecked="{Binding FilterApps}" Margin="0,0,10,0"/>
+            <TextBox Width="200" Margin="0,0,10,0" ToolTip="Теги через запятую"
+                     Text="{Binding FilterTagsText, UpdateSourceTrigger=PropertyChanged}"/>
+
+            <ComboBox Width="140" SelectedValue="{Binding SortBy}" Margin="0,0,5,0">
+                <ComboBoxItem Content="Дата" Tag="DateModified"/>
+                <ComboBoxItem Content="Имя" Tag="Name"/>
+                <ComboBoxItem Content="Размер" Tag="Size"/>
+                <ComboBoxItem Content="Длительность" Tag="Duration"/>
+            </ComboBox>
+            <CheckBox Content="По убыв." IsChecked="{Binding SortDesc}" Margin="0,0,10,0"/>
             <Button Content="📄 Список" Command="{Binding SwitchToListCommand}" Padding="10,5" Margin="0,0,5,0"/>
             <Button Content="🖼️ Плитки" Command="{Binding SwitchToGridCommand}" Padding="10,5"/>
             <Button Content="⚙️ Настройки" Command="{Binding OpenSettingsCommand}" Margin="0,0,10,0" Padding="10,5"/>
@@ -94,7 +110,13 @@
                                                         <Button Content="📂" ToolTip="Открыть в проводнике"
                                                                 Command="{Binding OpenInExplorerCommand}" Padding="5"/>
                                                         <Button Content="▶️" ToolTip="Запустить"
-                                                                Command="{Binding LaunchCommand}" Padding="5" Margin="5,0,0,0"/>
+                                                                Command="{Binding LaunchCommand}"
+                                                                Visibility="{Binding IsLaunchAvailable, Converter={StaticResource BoolToVisibility}}"
+                                                                Padding="5" Margin="5,0,0,0"/>
+                                                        <Button Content="🖼️ Открыть"
+                                                                Command="{Binding LaunchCommand}"
+                                                                Visibility="{Binding IsPhoto, Converter={StaticResource BoolToVisibility}}"
+                                                                Padding="5" Margin="5,0,0,0"/>
                                                     </StackPanel>
                                                 </StackPanel>
                                             </StackPanel>
@@ -171,7 +193,13 @@
                                                     <Button Content="📂" ToolTip="Открыть в проводнике"
                                                             Command="{Binding OpenInExplorerCommand}" Padding="5" Width="30"/>
                                                     <Button Content="▶️" ToolTip="Запустить"
-                                                            Command="{Binding LaunchCommand}" Padding="5" Width="30" Margin="5,0,0,0"/>
+                                                            Command="{Binding LaunchCommand}"
+                                                            Visibility="{Binding IsLaunchAvailable, Converter={StaticResource BoolToVisibility}}"
+                                                            Padding="5" Width="30" Margin="5,0,0,0"/>
+                                                    <Button Content="🖼️" ToolTip="Открыть фото"
+                                                            Command="{Binding LaunchCommand}"
+                                                            Visibility="{Binding IsPhoto, Converter={StaticResource BoolToVisibility}}"
+                                                            Padding="5" Width="30" Margin="5,0,0,0"/>
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>

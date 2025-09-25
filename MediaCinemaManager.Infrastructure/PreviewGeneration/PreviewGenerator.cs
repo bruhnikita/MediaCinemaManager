@@ -43,6 +43,7 @@ public class PreviewGenerator
 
             var info = new SKImageInfo(PreviewWidth, PreviewHeight);
             var resized = image.Resize(info, SKFilterQuality.High);
+            if (resized == null) return null;
 
             using var stream = new MemoryStream();
             using var encoded = SKImage.FromBitmap(resized).Encode(SKEncodedImageFormat.Png, 90);
@@ -66,7 +67,7 @@ public class PreviewGenerator
             {
                 StartInfo = new System.Diagnostics.ProcessStartInfo
                 {
-                    FileName = "ffmpeg.exe",
+                    FileName = GetFfmpegPath(),
                     Arguments = args,
                     UseShellExecute = false,
                     CreateNoWindow = true
@@ -74,7 +75,11 @@ public class PreviewGenerator
             };
 
             process.Start();
-            process.WaitForExit();
+            if (!process.WaitForExit(15000)) // 15s timeout
+            {
+                try { process.Kill(true); } catch { }
+                return null;
+            }
 
             if (!System.IO.File.Exists(tempPath)) return null;
 
@@ -87,6 +92,14 @@ public class PreviewGenerator
             Console.WriteLine($"Ошибка генерации превью видео: {ex.Message}");
             return null;
         }
+    }
+
+    private string GetFfmpegPath()
+    {
+        var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        var candidate = Path.Combine(baseDir, "ffmpeg.exe");
+        if (System.IO.File.Exists(candidate)) return candidate;
+        return "ffmpeg.exe"; // fallback to PATH
     }
 
     private byte[]? GenerateAppIcon(string filePath)

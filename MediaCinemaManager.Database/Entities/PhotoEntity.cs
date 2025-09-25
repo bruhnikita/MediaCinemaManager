@@ -19,5 +19,6 @@ public class PhotoEntity
     public MediaType Type => MediaType.Photo;
 
     public List<PhotoTagEntity> PhotoTags { get; set; } = new();
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public List<string> Tags => PhotoTags.Select(pt => pt.Tag.Name).ToList();
 }
