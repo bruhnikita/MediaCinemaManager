@@ -27,9 +27,10 @@ public class PreviewGenerator
         return ext switch
         {
             ".jpg" or ".jpeg" or ".png" or ".bmp" or ".webp" => GenerateImagePreview(filePath),
-            ".mp4" or ".mkv" or ".avi" or ".mov" or ".wmv" => GenerateVideoPreview(filePath),
+            ".gif" => GenerateGifPreview(filePath),
+            ".mp4" or ".mkv" or ".avi" or ".mov" or ".wmv" or ".flv" => GenerateVideoPreview(filePath),
             ".exe" or ".msi" => GenerateAppIcon(filePath),
-            ".mp3" or ".flac" or ".wav" => GenerateAudioCover(filePath),
+            ".mp3" or ".flac" or ".wav" or ".ogg" or ".m4a" or ".aac" or ".opus" or ".wma" => GenerateAudioCover(filePath),
             _ => null
         };
     }
@@ -42,7 +43,30 @@ public class PreviewGenerator
             if (image == null) return null;
 
             var info = new SKImageInfo(PreviewWidth, PreviewHeight);
-            var resized = image.Resize(info, SKFilterQuality.High);
+            var resized = image.Resize(info, new SKSamplingOptions(SKFilterMode.Linear));
+            if (resized == null) return null;
+
+            using var stream = new MemoryStream();
+            using var encoded = SKImage.FromBitmap(resized).Encode(SKEncodedImageFormat.Png, 90);
+            encoded.SaveTo(stream);
+            return stream.ToArray();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private byte[]? GenerateGifPreview(string filePath)
+    {
+        try
+        {
+            // Для GIF используем первый кадр как превью (как статическое изображение)
+            using var image = SKBitmap.Decode(filePath);
+            if (image == null) return null;
+
+            var info = new SKImageInfo(PreviewWidth, PreviewHeight);
+            var resized = image.Resize(info, new SKSamplingOptions(SKFilterMode.Linear));
             if (resized == null) return null;
 
             using var stream = new MemoryStream();

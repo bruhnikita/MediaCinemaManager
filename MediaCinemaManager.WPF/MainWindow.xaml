@@ -6,7 +6,9 @@
         xmlns:local="clr-namespace:MediaCinemaManager.WPF.Selectors"
         xmlns:converters="clr-namespace:MediaCinemaManager.WPF.Converters"
         mc:Ignorable="d"
-        Title="Media Cinema Manager" Height="700" Width="1000">
+        Title="Media Cinema Manager" Height="800" Width="1400"
+        WindowStartupLocation="CenterScreen"
+        MinHeight="600" MinWidth="1000">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
@@ -20,40 +22,57 @@
         </Grid.RowDefinitions>
 
         <!-- Панель управления -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-            <TextBox Width="300" Margin="0,0,10,0"
-                     Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
-                     Padding="5" />
-            <Button Content="🔍 Поиск" Command="{Binding SearchCommand}" Padding="10,5" Margin="0,0,10,0"/>
+        <StackPanel Grid.Row="0" Orientation="Vertical" Margin="0,0,0,10">
+            <!-- Первая строка - поиск -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                <TextBox Width="300" Margin="0,0,10,0"
+                         Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                         Padding="5" ToolTip="Введите название файла для поиска" />
+                <Button Content="✖️ Сброс" Command="{Binding ResetFiltersCommand}" Padding="10,5" ToolTip="Очистить все фильтры и поиск"/>
+            </StackPanel>
 
-            <!-- Filters -->
-            <CheckBox Content="Видео" IsChecked="{Binding FilterVideos}" Margin="0,0,5,0"/>
-            <CheckBox Content="Аудио" IsChecked="{Binding FilterAudios}" Margin="0,0,5,0"/>
-            <CheckBox Content="Фото" IsChecked="{Binding FilterPhotos}" Margin="0,0,5,0"/>
-            <CheckBox Content="Приложения" IsChecked="{Binding FilterApps}" Margin="0,0,10,0"/>
-            <TextBox Width="200" Margin="0,0,10,0" ToolTip="Теги через запятую"
-                     Text="{Binding FilterTagsText, UpdateSourceTrigger=PropertyChanged}"/>
+            <!-- Вторая строка - фильтры по типам -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                <TextBlock Text="Фильтр:" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="Bold"/>
+                <CheckBox Content="Видео" IsChecked="{Binding FilterVideos}" Margin="0,0,10,0" ToolTip="Показать видеофайлы"/>
+                <CheckBox Content="Аудио" IsChecked="{Binding FilterAudios}" Margin="0,0,10,0" ToolTip="Показать аудиофайлы"/>
+                <CheckBox Content="Фото" IsChecked="{Binding FilterPhotos}" Margin="0,0,10,0" ToolTip="Показать изображения"/>
+                <CheckBox Content="Приложения" IsChecked="{Binding FilterApps}" Margin="0,0,10,0" ToolTip="Показать приложения"/>
+            </StackPanel>
 
-            <ComboBox Width="140" SelectedValue="{Binding SortBy}" Margin="0,0,5,0">
-                <ComboBoxItem Content="Дата" Tag="DateModified"/>
-                <ComboBoxItem Content="Имя" Tag="Name"/>
-                <ComboBoxItem Content="Размер" Tag="Size"/>
-                <ComboBoxItem Content="Длительность" Tag="Duration"/>
-            </ComboBox>
-            <CheckBox Content="По убыв." IsChecked="{Binding SortDesc}" Margin="0,0,10,0"/>
-            <Button Content="📄 Список" Command="{Binding SwitchToListCommand}" Padding="10,5" Margin="0,0,5,0"/>
-            <Button Content="🖼️ Плитки" Command="{Binding SwitchToGridCommand}" Padding="10,5"/>
-            <Button Content="⚙️ Настройки" Command="{Binding OpenSettingsCommand}" Margin="0,0,10,0" Padding="10,5"/>
+            <!-- Третья строка - теги и сортировка -->
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                <TextBlock Text="Теги:" VerticalAlignment="Center" Margin="0,0,5,0" FontWeight="Bold"/>
+                <TextBox Width="200" Margin="0,0,10,0" ToolTip="Введите теги через запятую для фильтрации"
+                         Text="{Binding FilterTagsText, UpdateSourceTrigger=PropertyChanged}"/>
+                
+                <TextBlock Text="Сортировка:" VerticalAlignment="Center" Margin="10,0,5,0" FontWeight="Bold"/>
+                <ComboBox Width="140" SelectedValue="{Binding SortBy}" Margin="0,0,5,0" ToolTip="Выберите поле для сортировки">
+                    <ComboBoxItem Content="Дата" Tag="DateModified"/>
+                    <ComboBoxItem Content="Имя" Tag="Name"/>
+                    <ComboBoxItem Content="Размер" Tag="Size"/>
+                    <ComboBoxItem Content="Длительность" Tag="Duration"/>
+                </ComboBox>
+                <CheckBox Content="По убыванию" IsChecked="{Binding SortDesc}" Margin="0,0,20,0" ToolTip="Сортировать в обратном порядке"/>
+                
+                <Button Content="📄 Список" Command="{Binding SwitchToListCommand}" Padding="10,5" Margin="0,0,5,0" ToolTip="Переключиться на режим списка"/>
+                <Button Content="🖼️ Плитки" Command="{Binding SwitchToGridCommand}" Padding="10,5" Margin="0,0,10,0" ToolTip="Переключиться на режим плиток"/>
+                <Button Content="⚙️ Настройки" Command="{Binding OpenSettingsCommand}" Padding="10,5" ToolTip="Открыть параметры приложения"/>
+            </StackPanel>
         </StackPanel>
 
         <!-- Список медиа -->
-        <ContentControl Grid.Row="1" Content="{Binding}">
+        <!-- Bind Content to CurrentViewMode so the template selector is re-evaluated when the mode changes -->
+        <ContentControl Grid.Row="1" Content="{Binding CurrentViewMode}">
             <ContentControl.ContentTemplateSelector>
                 <local:ViewModeTemplateSelector>
                     <!-- Список -->
                     <local:ViewModeTemplateSelector.ListTemplate>
                         <DataTemplate>
-                            <ListView ItemsSource="{Binding MediaItems}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <!-- When Content is bound to CurrentViewMode the DataContext inside the template
+                                 is the ViewMode value, so bind ItemsSource explicitly to the Window's
+                                 DataContext (the MainViewModel) to reach MediaItems. -->
+                            <ListView ItemsSource="{Binding DataContext.MediaItems, RelativeSource={RelativeSource AncestorType=Window}}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListView.ItemTemplate>
                                     <DataTemplate>
                                         <Border BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="10">
@@ -130,7 +149,8 @@
                     <!-- Плитки -->
                     <local:ViewModeTemplateSelector.GridTemplate>
                         <DataTemplate>
-                            <ListBox ItemsSource="{Binding MediaItems}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <!-- Same as above: ensure ItemsSource points to the MainViewModel.MediaItems -->
+                            <ListBox ItemsSource="{Binding DataContext.MediaItems, RelativeSource={RelativeSource AncestorType=Window}}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <WrapPanel Orientation="Horizontal" />

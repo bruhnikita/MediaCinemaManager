@@ -14,8 +14,6 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows.Media.Imaging;
-using MediaCinemaManager.Shared.Models;
-using MediaCinemaManager.Shared.Enums;
 
 namespace MediaCinemaManager.WPF.ViewModels;
 
@@ -25,6 +23,7 @@ public partial class MainViewModel : ObservableObject
     private readonly IFileWatcherService _fileWatcherService;
     private readonly SettingsService _settingsService;
     private readonly IServiceProvider _serviceProvider;
+    private CancellationTokenSource _searchCancellationTokenSource = new();
 
     [ObservableProperty] private string _searchQuery = string.Empty;
     [ObservableProperty] private ViewMode _currentViewMode;
@@ -54,9 +53,32 @@ public partial class MainViewModel : ObservableObject
         var settings = _settingsService.Load();
         CurrentViewMode = settings.DefaultViewMode;
 
-        LoadDataAsync();
+        // Подписываемся на изменения фильтров для автоматического поиска
+        PropertyChanged += async (s, e) =>
+        {
+            if (e.PropertyName == nameof(FilterVideos) ||
+                e.PropertyName == nameof(FilterAudios) ||
+                e.PropertyName == nameof(FilterPhotos) ||
+                e.PropertyName == nameof(FilterApps) ||
+                e.PropertyName == nameof(FilterTagsText) ||
+                e.PropertyName == nameof(SortBy) ||
+                e.PropertyName == nameof(SortDesc) ||
+                e.PropertyName == nameof(SearchQuery))
+            {
+                // Используем debounce для избежания слишком частого поиска при быстром вводе
+                await PerformSearchWithDebounce();
+            }
+        };
+
+        // Инициализируем асинхронные операции
+        InitializeAsync(settings);
+    }
+
+    private async void InitializeAsync(AppSettings settings)
+    {
+        await LoadDataAsync();
         _fileWatcherService.StartWatchingAll(settings.WatchedDirectories);
-        _ = IndexExistingFilesAsync(settings.WatchedDirectories);
+        await IndexExistingFilesAsync(settings.WatchedDirectories);
     }
 
     private async Task LoadDataAsync()
@@ -93,6 +115,33 @@ public partial class MainViewModel : ObservableObject
         var filters = BuildFilters();
         var items = await _mediaService.SearchAsync(filters);
         await UpdateMediaItemsAsync(items);
+    }
+
+    private async Task PerformSearchWithDebounce()
+    {
+        // Отменяем предыдущий поиск если он еще выполняется
+        _searchCancellationTokenSource?.Cancel();
+        _searchCancellationTokenSource?.Dispose();
+        _searchCancellationTokenSource = new CancellationTokenSource();
+
+        try
+        {
+            // Ждем 300ms перед поиском, чтобы дать пользователю время на ввод
+            await Task.Delay(300, _searchCancellationTokenSource.Token);
+            
+            // Выполняем поиск
+            var filters = BuildFilters();
+            var items = await _mediaService.SearchAsync(filters);
+            await UpdateMediaItemsAsync(items);
+        }
+        catch (OperationCanceledException)
+        {
+            // Поиск был отменен - это нормально
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Ошибка поиска: {ex.Message}");
+        }
     }
 
     private async Task UpdateMediaItemsAsync(IEnumerable<MediaItemBase> items)
@@ -185,6 +234,21 @@ public partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void SwitchToList() => CurrentViewMode = ViewMode.List;
+
+    [RelayCommand]
+    private async Task ResetFilters()
+    {
+        SearchQuery = string.Empty;
+        FilterVideos = true;
+        FilterAudios = true;
+        FilterPhotos = true;
+        FilterApps = true;
+        FilterTagsText = string.Empty;
+        SortBy = SortField.DateModified;
+        SortDesc = true;
+
+        await LoadDataAsync();
+    }
 
     [RelayCommand]
     private void OpenSettings()

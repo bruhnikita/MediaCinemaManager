@@ -10,7 +10,7 @@ namespace MediaCinemaManager.Infrastructure.Parsers;
 
 public class AudioFileParser : BaseFileParser
 {
-    private static readonly string[] SupportedExtensions = { ".mp3", ".flac", ".wav", ".ogg", ".m4a", ".wma" };
+    private static readonly string[] SupportedExtensions = { ".mp3", ".flac", ".wav", ".ogg", ".m4a", ".wma", ".aac", ".opus" };
 
     public AudioFileParser(PreviewGenerator previewGenerator) : base(previewGenerator)
     {

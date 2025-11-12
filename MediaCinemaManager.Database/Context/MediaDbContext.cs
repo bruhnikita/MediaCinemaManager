@@ -8,15 +8,35 @@ namespace MediaCinemaManager.Database.Context;
 public class MediaDbContext : DbContext
 {
     private readonly string _dbPath;
+    private readonly string _databaseType;
+    private readonly string? _connectionString;
+
+    /// <summary>
+    /// Конструктор для локальной SQLite БД
+    /// </summary>
     public MediaDbContext(string dbPath)
     {
         _dbPath = dbPath;
+        _databaseType = "Local";
+        _connectionString = null;
+    }
+
+    /// <summary>
+    /// Конструктор для серверной БД
+    /// </summary>
+    public MediaDbContext(string databaseType, string connectionString)
+    {
+        _dbPath = "";
+        _databaseType = databaseType;
+        _connectionString = connectionString;
     }
 
     // For design-time factory support
     public MediaDbContext(DbContextOptions<MediaDbContext> options) : base(options)
     {
         _dbPath = "";
+        _databaseType = "Local";
+        _connectionString = null;
     }
 
     public DbSet<VideoEntity> Videos { get; set; }
@@ -32,9 +52,16 @@ public class MediaDbContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
-        if (!optionsBuilder.IsConfigured && !string.IsNullOrWhiteSpace(_dbPath))
+        if (!optionsBuilder.IsConfigured)
         {
-            optionsBuilder.UseSqlite($"Data Source={_dbPath}");
+            if (_databaseType == "Server" && !string.IsNullOrWhiteSpace(_connectionString))
+            {
+                optionsBuilder.UseSqlServer(_connectionString);
+            }
+            else if (!string.IsNullOrWhiteSpace(_dbPath))
+            {
+                optionsBuilder.UseSqlite($"Data Source={_dbPath}");
+            }
         }
     }
 

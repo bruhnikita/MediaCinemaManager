@@ -10,6 +10,16 @@ public class AppSettings
 
     public ViewMode DefaultViewMode { get; set; } = ViewMode.Grid;
 
+    /// <summary>
+    /// Тип базы данных: "Local" (SQLite) или "Server" (SQL Server)
+    /// </summary>
+    public string DatabaseType { get; set; } = "Local";
+
+    /// <summary>
+    /// Для локальной БД: путь к файлу. Для серверной: строка подключения
+    /// </summary>
+    public string? DatabaseConnection { get; set; }
+
     public static AppSettings Load(string path)
     {
         if (!File.Exists(path)) return new AppSettings();
