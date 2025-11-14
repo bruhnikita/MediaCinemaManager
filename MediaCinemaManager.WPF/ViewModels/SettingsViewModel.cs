@@ -17,6 +17,8 @@ public partial class SettingsViewModel : ObservableObject
     public ObservableCollection<string> WatchedDirectories { get; } = new();
 
     [ObservableProperty] private ViewMode _defaultViewMode;
+    [ObservableProperty] private string _databaseType = "Local";
+    [ObservableProperty] private string? _databaseConnection;
 
     public SettingsViewModel(SettingsService settingsService, Action onSettingsSaved)
     {
@@ -25,6 +27,9 @@ public partial class SettingsViewModel : ObservableObject
 
         var settings = _settingsService.Load();
         DefaultViewMode = settings.DefaultViewMode;
+        DatabaseType = settings.DatabaseType ?? "Local";
+        DatabaseConnection = settings.DatabaseConnection;
+        
         foreach (var dir in settings.WatchedDirectories)
             WatchedDirectories.Add(dir);
     }
@@ -52,7 +57,9 @@ public partial class SettingsViewModel : ObservableObject
         var settings = new AppSettings
         {
             WatchedDirectories = WatchedDirectories.ToList(),
-            DefaultViewMode = DefaultViewMode
+            DefaultViewMode = DefaultViewMode,
+            DatabaseType = DatabaseType,
+            DatabaseConnection = DatabaseConnection
         };
 
         _settingsService.Save(settings);

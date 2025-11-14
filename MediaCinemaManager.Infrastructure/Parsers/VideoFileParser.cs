@@ -10,7 +10,7 @@ namespace MediaCinemaManager.Infrastructure.Parsers;
 
 public class VideoFileParser : BaseFileParser
 {
-    private static readonly string[] SupportedExtensions = { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv" };
+    private static readonly string[] SupportedExtensions = { ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".gif" };
 
     // ✅ Добавь конструктор, принимающий PreviewGenerator
     public VideoFileParser(PreviewGenerator previewGenerator) : base(previewGenerator)

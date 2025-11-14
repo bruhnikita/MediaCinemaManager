@@ -22,15 +22,31 @@ public partial class App : Application
 
         var services = new ServiceCollection();
 
-        // Создаём и регистрируем DbContext
-        var dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "media.db");
-        var dbContext = new MediaDbContext(dbPath);
+        // Загружаем настройки
+        var settingsService = new SettingsService();
+        var settings = settingsService.Load();
+
+        // Создаём и регистрируем DbContext в зависимости от типа БД
+        MediaDbContext dbContext;
+        if (settings.DatabaseType == "Server" && !string.IsNullOrWhiteSpace(settings.DatabaseConnection))
+        {
+            dbContext = new MediaDbContext("Server", settings.DatabaseConnection);
+        }
+        else
+        {
+            // По умолчанию используем локальную SQLite БД
+            var dbPath = string.IsNullOrWhiteSpace(settings.DatabaseConnection)
+                ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "media.db")
+                : settings.DatabaseConnection;
+            dbContext = new MediaDbContext(dbPath);
+        }
+
         dbContext.Database.Migrate();
         services.AddSingleton<MediaDbContext>(dbContext);
 
         // Остальные сервисы
         services.AddSingleton<PreviewGenerator>();
-        services.AddSingleton<SettingsService>(); 
+        services.AddSingleton<SettingsService>(settingsService);
 
         services.AddScoped<IVideoRepository, VideoRepository>();
         services.AddScoped<IAudioRepository, AudioRepository>();

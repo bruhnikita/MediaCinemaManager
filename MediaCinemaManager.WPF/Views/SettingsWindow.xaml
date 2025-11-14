@@ -2,15 +2,19 @@
 <Window x:Class="MediaCinemaManager.WPF.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки" Height="400" Width="500" ResizeMode="NoResize">
+        Title="Настройки" Height="600" Width="600" ResizeMode="NoResize">
     <Grid Margin="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="200"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Папки для наблюдения:" FontWeight="Bold" Margin="0,0,0,5"/>
+        <!-- Папки для наблюдения -->
+        <TextBlock Grid.Row="0" Text="Папки для наблюдения:" FontWeight="Bold" Margin="0,0,0,5"/>
 
         <ListBox Grid.Row="1" ItemsSource="{Binding WatchedDirectories}" Margin="0,0,0,10">
             <ListBox.ItemTemplate>
@@ -24,9 +28,34 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="➕ Добавить папку" Command="{Binding AddDirectoryCommand}" Margin="0,0,10,0" Padding="5"/>
-            <Button Content="💾 Сохранить" Command="{Binding SaveCommand}" Padding="10,5"/>
+        <!-- Кнопка добавления папки -->
+        <Button Grid.Row="2" Content="➕ Добавить папку" Command="{Binding AddDirectoryCommand}" Margin="0,0,0,15" Padding="5" HorizontalAlignment="Left"/>
+
+        <!-- Настройки БД -->
+        <TextBlock Grid.Row="3" Text="Настройки базы данных:" FontWeight="Bold" Margin="0,0,0,5"/>
+
+        <StackPanel Grid.Row="4" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                <TextBlock Text="Тип БД:" VerticalAlignment="Center" Margin="0,0,10,0" Width="100"/>
+                <ComboBox Width="200" SelectedValue="{Binding DatabaseType}">
+                    <ComboBoxItem Content="Локальная (SQLite)" Tag="Local"/>
+                    <ComboBoxItem Content="Сервер (SQL Server)" Tag="Server"/>
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel Orientation="Vertical" Margin="0,0,0,10">
+                <TextBlock Text="Строка подключения / Путь:" Margin="0,0,0,5"/>
+                <TextBox Text="{Binding DatabaseConnection, UpdateSourceTrigger=PropertyChanged}" 
+                         Height="60" AcceptsReturn="True" Padding="5"
+                         ToolTip="Для Local: путь к файлу БД. Для Server: строка подключения SQL Server"/>
+                <TextBlock Text="Пример (Local): C:\Users\User\media.db" Foreground="Gray" FontSize="10" Margin="0,5,0,0"/>
+                <TextBlock Text="Пример (Server): Server=192.168.1.100;Database=MediaManager;User=sa;Password=YourPassword" Foreground="Gray" FontSize="10" Margin="0,2,0,0"/>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Кнопки -->
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="💾 Сохранить" Command="{Binding SaveCommand}" Padding="15,8"/>
         </StackPanel>
     </Grid>
 </Window>
