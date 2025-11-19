@@ -11,7 +11,7 @@ public class AppSettings
     public ViewMode DefaultViewMode { get; set; } = ViewMode.Grid;
 
     /// <summary>
-    /// Тип базы данных: "Local" (SQLite) или "Server" (SQL Server)
+    /// Тип базы данных: "Local" (SQLite), "Server" (SQL Server) или "PostgreSQL"
     /// </summary>
     public string DatabaseType { get; set; } = "Local";
 

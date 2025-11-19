@@ -2,6 +2,8 @@
 using MediaCinemaManager.Infrastructure.Interfaces;
 using MediaCinemaManager.Shared.Interfaces;
 using System.IO;
+using System.Linq;
+using System.Threading;
 
 namespace MediaCinemaManager.Core.FileWatching;
 
@@ -13,11 +15,15 @@ public class FileWatcherService : IFileWatcherService
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new();
     private readonly Dictionary<string, DateTime> _lastEventAt = new();
     private readonly TimeSpan _debounceWindow = TimeSpan.FromMilliseconds(500);
+    private readonly Timer? _cleanupTimer;
 
 
     public FileWatcherService(IMediaService mediaService)
     {
         _mediaService = mediaService;
+        
+        // Периодическая очистка старых записей из словаря событий (каждые 10 минут)
+        _cleanupTimer = new Timer(CleanupOldEvents, null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
     }
 
     public void StartWatchingAll(IEnumerable<string> directories)
@@ -74,7 +80,34 @@ public class FileWatcherService : IFileWatcherService
             watcher.Dispose();
         }
         _watchers.Clear();
+        _cleanupTimer?.Dispose();
         Console.WriteLine("Все наблюдатели остановлены.");
+    }
+    
+    private void CleanupOldEvents(object? state)
+    {
+        try
+        {
+            var cutoff = DateTime.UtcNow - TimeSpan.FromHours(1);
+            var keysToRemove = _lastEventAt
+                .Where(kvp => kvp.Value < cutoff)
+                .Select(kvp => kvp.Key)
+                .ToList();
+            
+            foreach (var key in keysToRemove)
+            {
+                _lastEventAt.Remove(key);
+            }
+            
+            if (keysToRemove.Count > 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"Очищено {keysToRemove.Count} старых записей из кэша событий файлов");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Ошибка при очистке старых событий: {ex.Message}");
+        }
     }
 
     private async Task HandleFileChange(string filePath)

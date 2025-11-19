@@ -32,11 +32,52 @@ public class VideoFileParser : BaseFileParser
             var mediaInfo = new MediaInfo.MediaInfo();
             mediaInfo.Open(filePath);
 
+            // Пытаемся получить длительность в разных форматах
             var durationStr = mediaInfo.Get(StreamKind.General, 0, "Duration");
+            long durationMs = 0;
+            
+            // Если Duration пустой, пробуем другие параметры
+            if (string.IsNullOrEmpty(durationStr) || !long.TryParse(durationStr, out durationMs) || durationMs == 0)
+            {
+                // Пробуем получить длительность в миллисекундах через другие параметры
+                var durationString3 = mediaInfo.Get(StreamKind.General, 0, "Duration/String3"); // HH:MM:SS.MMM
+                if (!string.IsNullOrEmpty(durationString3))
+                {
+                    // Парсим формат HH:MM:SS.MMM
+                    var parts = durationString3.Split(':');
+                    if (parts.Length == 3)
+                    {
+                        if (int.TryParse(parts[0], out var hours) &&
+                            int.TryParse(parts[1], out var minutes) &&
+                            double.TryParse(parts[2], out var seconds))
+                        {
+                            durationMs = (long)((hours * 3600 + minutes * 60 + seconds) * 1000);
+                        }
+                    }
+                }
+                
+                // Если все еще 0, пробуем Duration/String1 (HH:MM:SS)
+                if (durationMs == 0)
+                {
+                    var durationString1 = mediaInfo.Get(StreamKind.General, 0, "Duration/String1");
+                    if (!string.IsNullOrEmpty(durationString1))
+                    {
+                        var parts = durationString1.Split(':');
+                        if (parts.Length == 3)
+                        {
+                            if (int.TryParse(parts[0], out var hours) &&
+                                int.TryParse(parts[1], out var minutes) &&
+                                int.TryParse(parts[2], out var seconds))
+                            {
+                                durationMs = (long)((hours * 3600 + minutes * 60 + seconds) * 1000);
+                            }
+                        }
+                    }
+                }
+            }
+            
             var width = mediaInfo.Get(StreamKind.Video, 0, "Width");
             var height = mediaInfo.Get(StreamKind.Video, 0, "Height");
-
-            long durationMs = long.TryParse(durationStr, out var dur) ? dur : 0;
             var resolution = string.IsNullOrEmpty(width) || string.IsNullOrEmpty(height)
                 ? null
                 : $"{width}x{height}";

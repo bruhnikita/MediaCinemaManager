@@ -100,10 +100,18 @@ public partial class MainViewModel : ObservableObject
                     {
                         await _mediaService.UpsertFromFileAsync(file);
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Ошибка индексации файла {file}: {ex.Message}");
+                        // Продолжаем обработку других файлов
+                    }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Ошибка доступа к папке {dir}: {ex.Message}");
+                // Продолжаем обработку других папок
+            }
         }
 
         await LoadDataAsync();
@@ -210,11 +218,14 @@ public partial class MainViewModel : ObservableObject
 
     private SearchFilters BuildFilters()
     {
-        var tags = _filterTagsText
-            .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(t => t.Trim())
-            .Where(t => !string.IsNullOrEmpty(t))
-            .ToList();
+        // Парсим теги: разделяем по запятой, убираем пробелы, фильтруем пустые
+        var tags = string.IsNullOrWhiteSpace(FilterTagsText)
+            ? new List<string>()
+            : FilterTagsText
+                .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(t => t.Trim())
+                .Where(t => !string.IsNullOrWhiteSpace(t))
+                .ToList();
 
         return new SearchFilters
         {

@@ -37,9 +37,10 @@
         <StackPanel Grid.Row="4" Margin="0,0,0,10">
             <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                 <TextBlock Text="Тип БД:" VerticalAlignment="Center" Margin="0,0,10,0" Width="100"/>
-                <ComboBox Width="200" SelectedValue="{Binding DatabaseType}">
+                <ComboBox Width="200" SelectedValue="{Binding DatabaseType}" SelectedValuePath="Tag">
                     <ComboBoxItem Content="Локальная (SQLite)" Tag="Local"/>
-                    <ComboBoxItem Content="Сервер (SQL Server)" Tag="Server"/>
+                    <ComboBoxItem Content="SQL Server" Tag="Server"/>
+                    <ComboBoxItem Content="PostgreSQL" Tag="PostgreSQL"/>
                 </ComboBox>
             </StackPanel>
 
@@ -49,7 +50,8 @@
                          Height="60" AcceptsReturn="True" Padding="5"
                          ToolTip="Для Local: путь к файлу БД. Для Server: строка подключения SQL Server"/>
                 <TextBlock Text="Пример (Local): C:\Users\User\media.db" Foreground="Gray" FontSize="10" Margin="0,5,0,0"/>
-                <TextBlock Text="Пример (Server): Server=192.168.1.100;Database=MediaManager;User=sa;Password=YourPassword" Foreground="Gray" FontSize="10" Margin="0,2,0,0"/>
+                <TextBlock Text="Пример (SQL Server): Server=localhost;Database=MediaManager;User Id=sa;Password=YourPassword;TrustServerCertificate=True" Foreground="Gray" FontSize="10" Margin="0,2,0,0"/>
+                <TextBlock Text="Пример (PostgreSQL): Host=localhost;Port=5432;Database=MediaManager;Username=postgres;Password=YourPassword" Foreground="Gray" FontSize="10" Margin="0,2,0,0"/>
             </StackPanel>
         </StackPanel>
 

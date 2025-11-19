@@ -26,23 +26,80 @@ public partial class App : Application
         var settingsService = new SettingsService();
         var settings = settingsService.Load();
 
-        // Создаём и регистрируем DbContext в зависимости от типа БД
-        MediaDbContext dbContext;
-        if (settings.DatabaseType == "Server" && !string.IsNullOrWhiteSpace(settings.DatabaseConnection))
+        // Регистрируем DbContext как Scoped через factory
+        services.AddScoped<MediaDbContext>(sp =>
         {
-            dbContext = new MediaDbContext("Server", settings.DatabaseConnection);
-        }
-        else
-        {
-            // По умолчанию используем локальную SQLite БД
-            var dbPath = string.IsNullOrWhiteSpace(settings.DatabaseConnection)
-                ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "media.db")
-                : settings.DatabaseConnection;
-            dbContext = new MediaDbContext(dbPath);
-        }
+            var currentSettings = settingsService.Load();
+            MediaDbContext context;
+            
+            if ((currentSettings.DatabaseType == "Server" || currentSettings.DatabaseType == "PostgreSQL") 
+                && !string.IsNullOrWhiteSpace(currentSettings.DatabaseConnection))
+            {
+                context = new MediaDbContext(currentSettings.DatabaseType, currentSettings.DatabaseConnection);
+            }
+            else
+            {
+                // По умолчанию используем локальную SQLite БД
+                var dbPath = string.IsNullOrWhiteSpace(currentSettings.DatabaseConnection)
+                    ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "media.db")
+                    : currentSettings.DatabaseConnection;
+                context = new MediaDbContext(dbPath);
+            }
+            
+            return context;
+        });
 
-        dbContext.Database.Migrate();
-        services.AddSingleton<MediaDbContext>(dbContext);
+        // Выполняем миграции при первом создании контекста
+        try
+        {
+            using var scope = services.BuildServiceProvider().CreateScope();
+            var dbContext = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+            dbContext.Database.Migrate();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Ошибка подключения к базе данных:\n\n{ex.Message}\n\n" +
+                "Проверьте настройки подключения в меню Настройки.\n" +
+                "Приложение будет использовать локальную SQLite базу данных по умолчанию.",
+                "Ошибка подключения к БД",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            
+            // Fallback на SQLite - пересоздаем коллекцию сервисов
+            var dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "media.db");
+            var newServices = new ServiceCollection();
+            newServices.AddScoped<MediaDbContext>(_ => new MediaDbContext(dbPath));
+            newServices.AddSingleton<PreviewGenerator>();
+            newServices.AddSingleton<SettingsService>(settingsService);
+            newServices.AddScoped<IVideoRepository, VideoRepository>();
+            newServices.AddScoped<IAudioRepository, AudioRepository>();
+            newServices.AddScoped<IPhotoRepository, PhotoRepository>();
+            newServices.AddScoped<IApplicationRepository, ApplicationRepository>();
+            newServices.AddScoped<ITagRepository, TagRepository>();
+            newServices.AddScoped<IMediaService, MediaService>();
+            newServices.AddSingleton<IFileWatcherService, FileWatcherService>();
+            newServices.AddTransient<MainViewModel>();
+            services = newServices;
+            
+            try
+            {
+                using var scope = services.BuildServiceProvider().CreateScope();
+                var dbContext = scope.ServiceProvider.GetRequiredService<MediaDbContext>();
+                dbContext.Database.Migrate();
+            }
+            catch (Exception fallbackEx)
+            {
+                MessageBox.Show(
+                    $"Критическая ошибка: не удалось создать базу данных:\n\n{fallbackEx.Message}\n\n" +
+                    "Приложение будет закрыто.",
+                    "Критическая ошибка",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                Shutdown();
+                return;
+            }
+        }
 
         // Остальные сервисы
         services.AddSingleton<PreviewGenerator>();

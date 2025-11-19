@@ -2,6 +2,7 @@
 using MediaCinemaManager.Infrastructure.Interfaces;
 using MediaCinemaManager.Infrastructure.PreviewGeneration;
 using MediaCinemaManager.Shared.Models.Base;
+using System;
 
 namespace MediaCinemaManager.Infrastructure.Parsers.Base;
 
@@ -33,7 +34,10 @@ public abstract class BaseFileParser : IFileParser
                 return buffer.Take(read).ToArray();
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Ошибка при генерации превью {filePath}: {ex.Message}");
+        }
 
         return null;
     }

@@ -11,6 +11,7 @@ using MediaCinemaManager.Shared.Models;
 using MediaCinemaManager.Shared.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -55,6 +56,19 @@ public class MediaService : IMediaService
 
     public async Task UpsertFromFileAsync(string filePath)
     {
+        // Валидация входных данных
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            System.Diagnostics.Debug.WriteLine("UpsertFromFileAsync: путь к файлу пустой");
+            return;
+        }
+
+        if (!File.Exists(filePath))
+        {
+            System.Diagnostics.Debug.WriteLine($"UpsertFromFileAsync: файл не найден: {filePath}");
+            return;
+        }
+
         var parser = _parsers.FirstOrDefault(p => p.CanParse(filePath));
         if (parser == null) return;
 
@@ -148,6 +162,12 @@ public class MediaService : IMediaService
 
     public async Task RemoveByPathAsync(string filePath)
     {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            System.Diagnostics.Debug.WriteLine("RemoveByPathAsync: путь к файлу пустой");
+            return;
+        }
+
         var video = await _context.Videos.FirstOrDefaultAsync(v => v.FilePath == filePath);
         if (video != null) _context.Videos.Remove(video);
 

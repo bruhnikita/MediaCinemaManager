@@ -56,10 +56,17 @@ public class MediaDbContext : DbContext
         {
             if (_databaseType == "Server" && !string.IsNullOrWhiteSpace(_connectionString))
             {
+                // SQL Server
                 optionsBuilder.UseSqlServer(_connectionString);
+            }
+            else if (_databaseType == "PostgreSQL" && !string.IsNullOrWhiteSpace(_connectionString))
+            {
+                // PostgreSQL
+                optionsBuilder.UseNpgsql(_connectionString);
             }
             else if (!string.IsNullOrWhiteSpace(_dbPath))
             {
+                // Локальная SQLite БД
                 optionsBuilder.UseSqlite($"Data Source={_dbPath}");
             }
         }
